@@ -1,7 +1,9 @@
 """Churn test (design.md §2.3): with discards off, a filesystem's footprint
 in the thin pool must track its peak usage, not its total writes.  Run for
 btrfs and XFS (the filesystems pd uses), and for ext4, which pd doesn't
-support because of what these tests show (tests/fs_survey.py compares more)."""
+create because of what these tests show (tests/fs_survey.py compares more).
+A migrated v1 install still has an ext4 `data` LV, which the shutdown trim
+covers, so ext4 with the trim must stay bounded too."""
 
 import json
 import os
@@ -101,6 +103,10 @@ class Churn(unittest.TestCase):
         self.assertLess(r["high_water"], 2 * r["peak_fs_used"] + (512 << 20))
 
     def test_ext4_trim_on_shutdown(self):
+        # pd no longer creates ext4, but a migrated v1 install's `data` LV is
+        # ext4 (docs/v1.md), and the shutdown trim and `pd compact` handle it;
+        # this is what keeps that volume's footprint bounded.
+        #
         # Measured: each session (5 cycles, trimmed only at its end) spreads
         # ext4's metadata and data over 4-5 GiB of the pool, about 2.2-2.5x
         # peak usage, against the whole 7.9 GiB device without the trim
