@@ -14,7 +14,29 @@ env:
   FLAKE: .
 
 jobs:
+  # Scheduled runs skip the suite when the last successful nightly run tested
+  # the same commit (CI already tests every push).  A failed run doesn't
+  # count, so a failure is retried the next night.
+  changes:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: ci
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ci/nightly-changed.sh
+
   suite:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:

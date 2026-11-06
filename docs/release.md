@@ -49,7 +49,7 @@ Push a tag starting with `v` (e.g. `git tag -s v2.0 && git push origin v2.0`). T
 | Workflow | When | What |
 |---|---|---|
 | [ci.yml](../.github/workflows/ci.yml) | every push and pull request | build the release files and the test environment; unit tests; rebuild check; the fast QEMU subset (`test_smoke`, `test_e2e`, `test_uefi`); the release files as a workflow artifact (14 days) |
-| [nightly.yml](../.github/workflows/nightly.yml) | nightly, and on demand | the whole suite, as `python3 -m unittest discover` locally (the opt-in tests that download stay manual) |
+| [nightly.yml](../.github/workflows/nightly.yml) | nightly, and on demand | the whole suite, as `python3 -m unittest discover` locally (the opt-in tests that download stay manual); a scheduled run is skipped when the last successful nightly run tested the same commit (`ci/nightly-changed.sh`) |
 | [release.yml](../.github/workflows/release.yml) | a `v*` tag | above |
 
 * **Runners:** GitHub's standard Linux runners (4 cores, 16 GB, KVM). `ci/enable-kvm.sh` opens
