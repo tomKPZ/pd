@@ -60,8 +60,6 @@ class Churn(unittest.TestCase):
         for r in rows[::5] + rows[-1:]:
             print(f"  {r['cycle']}: {r['pool_used'] >> 20} / {r['high_water'] >> 20} / {r['fs_used'] >> 20}")
         result = json.loads(out.split("RESULT ", 1)[1].splitlines()[0])
-        if reboot_every:
-            self.settled_high_water = rows[2 * reboot_every - 1]["high_water"]
         Churn.results[label] = result
         print(f"\n{label}: pool_used={result['pool_used'] >> 20} MiB "
               f"high_water={result['high_water'] >> 20} MiB "
@@ -103,14 +101,15 @@ class Churn(unittest.TestCase):
         self.assertLess(r["high_water"], 2 * r["peak_fs_used"] + (512 << 20))
 
     def test_ext4_trim_on_shutdown(self):
-        # Measured: the first sessions (5 cycles each, trimmed only at their
-        # end) spread ext4's metadata and data over 4-5 GiB of the pool;
-        # later sessions refill holes from the front, so the high-water mark
-        # stops growing.  How far the first session alone reaches depends on
-        # writeback timing (on a slow runner, 4.0 GiB and then 4.3 GiB from
-        # the second session on), so compare with the mark after two sessions.
+        # Measured: each session (5 cycles, trimmed only at its end) spreads
+        # ext4's metadata and data over 4-5 GiB of the pool, about 2.2-2.5x
+        # peak usage, against the whole 7.9 GiB device without the trim
+        # (test_ext4).  Where a given session lands within that band depends
+        # on writeback timing: in one run the second session reached 4.0 GiB
+        # and later ones crept up to 4.6 GiB, so a bound relative to an
+        # early session is flaky.  Bound it by peak usage, like btrfs and XFS.
         r = self.run_fs("ext4", reboot_every=5)
-        self.assertLessEqual(r["high_water"], self.settled_high_water * 1.05)
+        self.assertLess(r["high_water"], 2.5 * r["peak_fs_used"] + (512 << 20))
 
 
 if __name__ == "__main__":
