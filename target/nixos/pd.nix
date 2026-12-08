@@ -34,7 +34,6 @@ in
   config = lib.mkIf cfg.enable {
     services.lvm.boot.thin.enable = true;
 
-    boot.initrd.systemd.enable = true;
     boot.initrd.kernelModules = [ "dm-mod" "dm-crypt" ];
     # Pulls in the crypto modules dm-crypt needs.
     boot.initrd.luks.forceLuksSupportInInitrd = true;
